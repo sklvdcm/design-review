@@ -1,0 +1,33 @@
+services:
+  review:
+    build: .
+    env_file: .env.host
+    environment:
+      HOST: 0.0.0.0
+      PORT: 8765
+      DATA_DIR: /data
+      REVIEW_COOKIE_SECURE: "1"
+      REVIEW_WORKER_EXTERNAL: "1"
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - review_data:/data
+    init: true
+    shm_size: 1gb
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["python", "worker.py"]
+    env_file: .env.host
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - review_data:/data
+    init: true
+    shm_size: 1gb
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+
+volumes:
+  review_data:

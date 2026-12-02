@@ -1,0 +1,10 @@
+.venv
+.env
+.env.host
+data
+__pycache__
+*.pyc
+.DS_Store
+tests
+*.png
+locko-icons
