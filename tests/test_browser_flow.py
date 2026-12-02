@@ -73,7 +73,8 @@ class BrowserFlowTests(unittest.TestCase):
                         page.locator('.review-node').select_option(frame["id"])
                         page.locator("#resolveBtn").click()
                         page.wait_for_url("**/runs/*")
-                        page.get_by_text("Замечаний нет.").wait_for(timeout=15000)
+                        page.locator("#stageCanvas").wait_for(timeout=15000)
+                        self.assertEqual(page.locator(".findings-section").count(), 0)
                         run_id = page.url.rsplit("/", 1)[-1]
                         self.assertEqual(server.run_view(run_id)["variants"]["393"]["status"], "ready")
                         self.assertEqual(server.variant_view(run_id, 393)["captureParameters"]["source"], "upload")
@@ -156,16 +157,14 @@ class BrowserFlowTests(unittest.TestCase):
                         page.locator("[data-tab='1024']").click()
                         page.get_by_text("Тестовый сбой захвата").wait_for(timeout=15000)
                         page.locator("[data-tab='1440']").click()
-                        page.get_by_text("Замечаний нет.").wait_for(timeout=15000)
+                        page.locator("#stageCanvas").wait_for(timeout=15000)
+                        self.assertEqual(page.locator(".findings-section").count(), 0)
                         page.locator("[data-tab='393']").click()
-                        finding_status = page.locator("[data-finding-status]").first
-                        finding_status.wait_for(timeout=15000)
-                        finding_status.select_option("accepted")
-                        page.wait_for_function("""async () => {
-                          const run = location.pathname.split('/').pop();
-                          const response = await fetch(`/api/review-runs/${run}/variants/393`);
-                          return (await response.json()).findings.some(item => item.status === 'accepted');
-                        }""")
+                        page.locator(".diff-region").first.wait_for(timeout=15000)
+                        self.assertEqual(page.locator(".findings-section").count(), 0)
+                        for mode in ("overlay", "side", "diff"):
+                            page.locator(f'[data-mode="{mode}"]').click()
+                            self.assertEqual(page.locator(".findings-section").count(), 0)
                         first_run = page.url.rsplit("/", 1)[-1]
                         page.locator("#editReviewBtn").click()
                         page.locator("#buildId").fill("revision-2")
@@ -179,10 +178,10 @@ class BrowserFlowTests(unittest.TestCase):
                         page.wait_for_url("**/runs/*")
                         page.wait_for_function("id => location.pathname.split('/').pop() !== id", arg=first_run)
                         page.locator("[data-tab='1024']").click()
-                        page.get_by_text("Замечаний нет.").wait_for(timeout=15000)
+                        page.locator("#stageCanvas").wait_for(timeout=15000)
+                        self.assertEqual(page.locator(".findings-section").count(), 0)
                         self.assertEqual(server.run_view(first_run)["variants"]["1024"]["status"], "error")
-                        self.assertTrue(any(item["status"] == "accepted" for item in
-                                            server.variant_view(first_run, 393)["findings"]))
+                        self.assertTrue(server.variant_view(first_run, 393)["findings"])
                         second_run = page.url.rsplit("/", 1)[-1]
                         self.assertEqual(server.run_view(second_run)["buildId"], "revision-2")
                         fresh_page = browser.new_page()

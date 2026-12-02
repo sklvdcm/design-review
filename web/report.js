@@ -17,8 +17,7 @@ export async function loadRun() {
     $('tabs').innerHTML = activeWidths.map(width => {
       const variant = run.variants[String(width)] || {};
       const device = width === 1440 ? 'monitor' : width === 1024 ? 'tablet' : 'smartphone';
-      const count = variant.status === 'ready' ? ` · ${variant.findingsCount || 0} замечаний` : '';
-      return `<button type="button" class="tab" role="tab" data-tab="${width}" aria-selected="${state.width === width}" tabindex="${state.width === width ? 0 : -1}" title="${escapeHtml((statusNames[variant.status] || variant.status || '—') + count)}">${icon(device)}${width}</button>`;
+      return `<button type="button" class="tab" role="tab" data-tab="${width}" aria-selected="${state.width === width}" tabindex="${state.width === width ? 0 : -1}" title="${escapeHtml(statusNames[variant.status] || variant.status || '—')}">${icon(device)}${width}</button>`;
     }).join('');
     if (window.innerWidth < 700) {
       const activeTab = document.querySelector(`[data-tab="${state.width}"]`);
@@ -132,34 +131,6 @@ function renderModeNav() {
 async function loadVariant() {
   state.variant = await api(`/api/review-runs/${state.runId}/variants/${state.width}`);
   renderVariant();
-}
-function renderFindings(variant) {
-  const findings = variant.findings || [];
-  const rows = findings.map(finding => `<article class="finding" data-finding-id="${escapeHtml(finding.id)}">
-    <div><h3>${escapeHtml(finding.title || 'Визуальное отличие — требует проверки')}</h3>
-    <p>${escapeHtml(finding.type === 'visual' ? 'Визуальное отличие — требует проверки' : finding.basis || '')}</p>
-    <p>${Math.round(finding.region?.x || 0)}, ${Math.round(finding.region?.y || 0)} px</p></div>
-    <label>Статус <select aria-label="Статус замечания: ${escapeHtml(finding.title || 'визуальное отличие')}" data-finding-status="${escapeHtml(finding.id)}">
-      ${[['new','Новое'],['defect','Дефект'],['accepted','Допустимое отличие']].map(([value,label]) => `<option value="${value}" ${finding.status === value ? 'selected' : ''}>${label}</option>`).join('')}
-    </select></label></article>`).join('');
-  return `<section class="findings-section"><div class="findings-heading"><h2>Замечания</h2><span class="finding-count">${findings.length}</span></div>
-    ${rows ? `<div class="finding-list">${rows}</div>` : '<p class="no-findings">Замечаний нет.</p>'}
-    ${variant.omittedFindings ? `<p class="text-unmatched">Ещё ${variant.omittedFindings} замечаний скрыто.</p>` : ''}</section>`;
-}
-function bindFindingStatuses(variant) {
-  document.querySelectorAll('[data-finding-status]').forEach(select => select.onchange = async () => {
-    const finding = variant.findings.find(item => item.id === select.dataset.findingStatus);
-    const previous = finding.status;
-    select.disabled = true;
-    try {
-      const saved = await api(`/api/review-runs/${state.runId}/findings/${finding.id}`,
-        {method:'PATCH', body:JSON.stringify({status:select.value})});
-      finding.status = saved.status;
-    } catch (error) {
-      select.value = previous;
-      alert(error.message);
-    } finally { select.disabled = false; }
-  });
 }
 const textFields = [['fontSize','Размер шрифта','px'],['lineHeight','Высота строки','px'],['fontWeight','Начертание',''],['fontFamily','Семейство',''],['letterSpacing','Межбуквенный интервал','px']];
 function textValue(value, unit) {
@@ -281,8 +252,7 @@ function renderVariant() {
   const cards = state.mode === 'side'
     ? `<section class="text-comparisons"><h2>Параметры текста</h2>${comparisons.length ? textCard(selected,state.selectedText) : `<p class="text-unmatched">${emptyText}</p>`}</section>`
     : '';
-  $('variantReport').innerHTML = `<div class="report-panel">${images}${cards}${renderFindings(variant)}</div>`;
-  bindFindingStatuses(variant);
+  $('variantReport').innerHTML = `<div class="report-panel">${images}${cards}</div>`;
   document.querySelectorAll('.text-image-layer').forEach((layer,side) => layer.onclick = event => {
     const box = layer.getBoundingClientRect();
     const x = (event.clientX - box.left) * variant.size[0] / box.width;
