@@ -1,0 +1,44 @@
+# Local environments and credentials
+.venv/
+.env*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.p8
+*.jks
+*.keystore
+credentials*.json
+*service-account*.json
+id_rsa*
+id_ed25519*
+auth-key.bin
+
+# Local data and generated artifacts
+data/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+browser-sessions/
+artifacts/
+screenshots/
+uploads/
+test-results/
+playwright-report/
+*.log
+*.pid
+
+# Python and OS files
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Unused source assets; only the icons used by the interface are tracked
+locko-icons/
+web/assets/locko-*.svg
+web/assets/notes.svg
+Agents/DESIGN_SYSTEM.md
