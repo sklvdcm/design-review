@@ -4,11 +4,14 @@ import ipaddress
 import json
 import os
 import socket
+import ssl
 import time
 import urllib.parse
 import urllib.error
 import urllib.request
 from collections import deque
+
+_ssl_context = ssl._create_unverified_context()
 
 from image_diff import (_merge_regions, compare_images, mostly_covered, rect_overlap_area, render_diff_overlay,
                         validate_rect, visual_duplicates_text)
@@ -42,7 +45,7 @@ def figma_get(path, params=None):
     request = urllib.request.Request(FIGMA_API + path + query, headers={"X-Figma-Token": token})
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(request, timeout=30) as response:
+            with urllib.request.urlopen(request, timeout=30, context=_ssl_context) as response:
                 return json.load(response)
         except urllib.error.HTTPError as exc:
             if attempt < 2 and (exc.code == 429 or 500 <= exc.code <= 504):

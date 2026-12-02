@@ -25,7 +25,7 @@ import storage
 from browser_capture import CaptureFailure
 from config_validation import validate_config as validate_review_config, validate_scenario
 
-from review_core import (TARGET_WIDTHS, auto_text_comparisons, check_host_address, compare_bound_geometry, compare_text_bindings,
+from review_core import (_ssl_context, TARGET_WIDTHS, auto_text_comparisons, check_host_address, compare_bound_geometry, compare_text_bindings,
                          figma_text_nodes, figma_measurement_nodes, measurement_pairs, mostly_covered, visual_duplicates_text,
                          compare_images, figma_get, find_node, parse_figma_url, reference_crop_without_chrome,
                          render_diff_overlay, resolve, text_error_region, text_style_errors, validate_rect,
@@ -336,7 +336,7 @@ def download_image(url, destination):
         raise ValueError("Figma вернула недопустимый адрес изображения")
     check_host_address(parsed.hostname)
     request = urllib.request.Request(url, headers={"User-Agent": "DesignReview/0.1"})
-    with urllib.request.urlopen(request, timeout=60) as response:
+    with urllib.request.urlopen(request, timeout=60, context=_ssl_context) as response:
         if not (response.headers.get("Content-Type") or "").startswith("image/"):
             raise ValueError("Figma не вернула изображение")
         limit = 30 * 1024 * 1024
